@@ -3,7 +3,6 @@ extern "C" {
 }
 
 #include <atomic>
-#include <new>
 
 #define check(c) ((c) || (__builtin_trap(), 0))
 
@@ -17,7 +16,7 @@ struct Ctl {
 void* shared_make(void* ptr, void (*del)(void*)) {
   check(ptr);
   check(del);
-  return new (std::nothrow) Ctl {ptr, del};
+  return new Ctl {ptr, del};
 }
 
 void shared_retain(void* s) {
@@ -32,6 +31,7 @@ void shared_release(void* s) {
   if (n != 1)
     return;
   c->del(c->ptr);
+  c->ptr = 0;
   weak_release(s);
 }
 
