@@ -19,12 +19,12 @@ void* shared_make(void* ptr, void (*del)(void*)) {
   return new Ctl {ptr, del};
 }
 
-void shared_retain(void* s) {
+void shared_retain(ref s) {
   auto c = (Ctl*) s;
   check(c->strong.fetch_add(1, std::memory_order_relaxed) > 0);
 }
 
-void shared_release(void* s) {
+void shared_release(ref s) {
   auto c = (Ctl*) s;
   auto n = c->strong.fetch_sub(1, std::memory_order_acq_rel);
   check(n > 0);
@@ -35,12 +35,12 @@ void shared_release(void* s) {
   weak_release(s);
 }
 
-void weak_retain(void* w) {
+void weak_retain(ref w) {
   auto c = (Ctl*) w;
   check(c->weak.fetch_add(1, std::memory_order_relaxed) > 0);
 }
 
-void weak_release(void* w) {
+void weak_release(ref w) {
   auto c = (Ctl*) w;
   auto n = c->weak.fetch_sub(1, std::memory_order_acq_rel);
   check(n > 0);
@@ -48,14 +48,13 @@ void weak_release(void* w) {
     delete c;
 }
 
-void* weak_lock(void* w) {
+char weak_lock(ref w) {
   auto c = (Ctl*) w;
   auto n = c->strong.load(std::memory_order_acquire);
-  check(n >= 0);
   while (n) {
     check(n > 0);
     if (c->strong.compare_exchange_weak(n, n + 1, std::memory_order_acq_rel))
-      return c;
+      return 1;
   }
   return 0;
 }

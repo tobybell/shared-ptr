@@ -52,60 +52,59 @@ correct usage at compile time.
 
 #### Create a shared reference from an existing pointer `ptr` and deleter `cleanup`
 ```c
-void* shared_make(void* ptr, void (*cleanup)(void*));
+ref shared_make(void* ptr, void (*cleanup)(void*));
 ```
-Returns a new shared reference with a strong count of 1 and a weak count of 1. If ever the strong count drops to 0, `cleanup(ptr)` will execute and the weak count will decrement.
+Returns a new reference with a strong count of 1 and a weak count of 1.
+If ever the strong count drops to 0,
+`cleanup(ptr)` will execute and the weak count will decrement.
 If ever the weak count drops to 0,
 the shared reference will be destroyed and `ptr` will be invalid.
 Each call to `shared_make` must correspond to exactly one call to `shared_release`.
 
-#### Increment/decrement the strong count for reference `ref`
-
+#### Increment/decrement the strong count for shared reference `r`
 ```c
-void shared_retain(void* ref);
-void shared_release(void* ref);
+void shared_retain(ref r);
+void shared_release(ref r);
 ```
-
-`ref` must be a valid reference previously returned by `shared_make` and known to have a positive strong count.
+`r` must be a valid strong reference (known to have a positive strong count).
 It is invalid to call `shared_retain` or `shared_release` on a weak reference (only known to have a positive weak count).
 `shared_retain` increments the strong count and is conceptually equivalent to "copying" the reference. `shared_release` decrements the strong count and may destroy the managed object if the strong count drops to 0.
 Each call to `shared_retain` should correspond to exactly one call to `shared_release`, and
 each call to `shared_release` should correspond to exactly one call to one of `shared_retain`, `shared_make`, or `weak_lock`.
 
-#### Increment/decrement the weak count for reference `ref`
-
+#### Increment/decrement the weak count for reference `r`
 ```c
-void weak_retain(void* ref);
-void weak_release(void* ref);
+void weak_retain(ref r);
+void weak_release(ref r);
 ```
-
-`ref` must be a valid reference previously returned by `shared_make` and known to have a positive weak count.
-Note that if the pointer is known to have a positive strong count, then it is known to have a positive weak count
+`r` must be a valid reference (known to have a positive weak count).
+Note that if a reference is known to have a positive strong count, then it is known to have a positive weak count
 (therefore, it is valid to call `weak_retain` on a strong reference to create a weak reference from it).
-Each call to `weak_release` should correspond to exactly one call to `weak_retain` and vice versa.
+Each call to `weak_retain` should correspond to exactly one call to `weak_release` and vice versa.
 
-#### Retrieve the managed pointer for a shared reference `ref`
-
+#### Retrieve the managed pointer for a shared reference `r`
 ```c
-void* shared_get(void* ref);
+void* shared_get(ref r);
 ```
-
+`r` must be a valid strong reference (known to have a positive strong count).
 Returns the `ptr` that was originally passed to `shared_make`.
-`ref` must be a valid shared reference and known to have a positive strong count.
 It is invalid to call `shared_get` on a weak reference without first calling `shared_lock`.
 
-#### Attempt to increment the strong count on weak reference `ref`
-
+#### Attempt to increment the strong count on reference `r`
 ```c
-void* weak_lock(void* ref);
+char weak_lock(ref r);
 ```
-
-`ref` must be a valid reference (known to have a positive weak count). Returns the same reference if the managed pointer is still valid, or `null` if it is not. If it returns `null`, the strong count is zero and the managed object was already destroyed. If it returns non-null, the strong count is guaranteed to be positive.
+`r` must be a valid reference (known to have a positive weak count).
+Returns 1 on success
+(the managed object is still alive, and the strong count was successfully incremented),
+and 0 on failure.
+Failure occurs if the strong count is zero and the managed object was already destroyed.
 Each successful call to `weak_lock` should correspond to exactly one call to `shared_release`.
 
 ### C++ API
 
-The C++ API simply wraps the C API and provides ergonomic types `Shared<T>` and `Weak<T>` with analogous behavior to `std::shared_ptr<T>` and `std::weak_ptr<T>`.
+The C++ API simply wraps the C API and provides ergonomic types `Shared<T>` and `Weak<T>`
+with analogous behavior to `std::shared_ptr<T>` and `std::weak_ptr<T>`.
 
 ## Building
 

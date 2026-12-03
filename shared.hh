@@ -20,7 +20,7 @@ struct Shared {
   Shared(Shared&& o): s(o.s) { o.s = 0; }
   ~Shared() { s && (shared_release(xchg(s, 0)), 0); }
   Shared& operator=(Shared o) { return s = xchg(o.s, s), *this; }
-  T* get() const { return s ? (T*) shared_get(s) : 0; }
+  T* get() const { return (T*) shared_get(s); }
   T& operator*() const { return *get(); }
   T* operator->() const { return get(); }
   explicit operator bool() const { return s; }
@@ -36,5 +36,5 @@ struct Weak {
   Weak(Weak&& o): w(o.w) { o.w = 0; }
   ~Weak() { w && (weak_release(xchg(w, 0)), 0); }
   Weak& operator=(Weak o) { return w = xchg(o.w, w), *this; }
-  Shared<T> lock() const { return {w ? weak_lock(w) : 0, 0}; }
+  Shared<T> lock() const { return {weak_lock(w) ? w : 0, 0}; }
 };
