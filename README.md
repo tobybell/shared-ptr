@@ -27,10 +27,10 @@ implementation.
 
 ### Repo Contents
 
-- `shared.hh` → API (C++)
+- `shared.cc` → Main implementation (C++)
 - `shared.h` → API (C)
-- `shared.cc` → Implementation (C++)
-- `test.cc` → Example usage and unit test program
+- `shared.hh` → API (C++ wrapper)
+- `test.cc` → Example C++ usage and unit test program
 
 ## Interface
 
@@ -106,6 +106,19 @@ Each successful call to `weak_lock` should correspond to exactly one call to `sh
 ### C++ API
 
 The C++ API simply wraps the C API and provides ergonomic types `Shared<T>` and `Weak<T>` with analogous behavior to `std::shared_ptr<T>` and `std::weak_ptr<T>`.
+
+## Building
+
+To build and run the example `test.cc` program:
+
+```sh
+clang++ -std=c++20 -O2 shared.cc test.cc && ./a.out
+```
+
+If the program runs and exits cleanly, the internal assertions passed.
+To use the code as a library in another project,
+copy only `shared.cc`, `shared.hh`, and `shared.h` into your project,
+and add an appropriate rule for the `shared.cc` translation unit in your build system.
 
 ## License
 
